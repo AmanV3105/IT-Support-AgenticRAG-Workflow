@@ -12,7 +12,7 @@ langchain-tavily
 langchain-pinecone
 langchain-text-splitters
 langchain-groq
-
+bs4
 pinecone
 openai
 
