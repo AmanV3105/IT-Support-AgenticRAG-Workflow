@@ -1,0 +1,117 @@
+2026-12-27 22:29:15,451 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:29:58,920 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:30:00,023 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:30:01,034 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:30:01,922 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:32:17,927 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:32:19,075 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:34:41,692 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:34:42,770 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:35:28,862 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:35:32,283 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:37:22,726 | DEBUG | openai._base_client | Building HTTP request: method=POST retries_taken=0
+2026-12-27 22:37:22,741 | DEBUG | openai._base_client | Sending HTTP Request: POST
+2026-12-27 22:37:22,741 | DEBUG | httpcore2.connection | connect_tcp.started host='openrouter.ai' port=443 local_address=None timeout=None socket_options=None
+2026-12-27 22:37:22,781 | DEBUG | httpcore2.connection | connect_tcp.complete return_value=<httpcore2._backends.sync.SyncStream object at 0x10e469810>
+2026-12-27 22:37:22,781 | DEBUG | httpcore2.connection | start_tls.started ssl_context=<ssl.SSLContext object at 0x10e4f2f90> server_hostname='openrouter.ai' timeout=None
+2026-12-27 22:37:22,803 | DEBUG | httpcore2.connection | start_tls.complete return_value=<httpcore2._backends.sync.SyncStream object at 0x10e466790>
+2026-12-27 22:37:22,804 | DEBUG | httpcore2.http11 | send_request_headers.started request=<Request [b'POST']>
+2026-12-27 22:37:22,804 | DEBUG | httpcore2.http11 | send_request_headers.complete
+2026-12-27 22:37:22,804 | DEBUG | httpcore2.http11 | send_request_body.started request=<Request [b'POST']>
+2026-12-27 22:37:22,804 | DEBUG | httpcore2.http11 | send_request_body.complete
+2026-12-27 22:37:22,804 | DEBUG | httpcore2.http11 | receive_response_headers.started request=<Request [b'POST']>
+2026-12-27 22:37:23,980 | DEBUG | httpcore2.http11 | receive_response_headers.complete return_value=(b'HTTP/1.1', 200, b'OK', [(b'Date', b'Sun, 27 Dec 2026 17:07:24 GMT'), (b'Content-Type', b'application/json'), (b'Transfer-Encoding', b'chunked'), (b'Connection', b'keep-alive'), (b'Access-Control-Allow-Origin', b'*'), (b'X-Generation-Id', b'gen-emb-1798391243-TzyprLxe3eAXo0NZ3OiC'), (b'access-control-expose-headers', b'WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,X-Ratelimit-Limit-Tokens,X-Ratelimit-Remaining-Tokens,X-Ratelimit-Reset-Tokens,X-Ratelimit-Limit-Requests,X-Ratelimit-Remaining-Requests,X-Ratelimit-Reset-Requests,X-Should-Retry,Retry-After,X-RateLimit-Remaining,X-RateLimit-Reset,cf-ray,Accept-Ranges,Content-Range'), (b'set-cookie', b'__cf_bm=cQG4h8ARGqbcA9bqTqqGiJBITzLy3PCg8vgRNIUHVFo-1798391242.8538058-1.0.1.1-oRcVYhL07.0pYtGz44L__uk0dZgZ2ntfHzlKOOjjOP25DYFQkBronIVPqwrr_gRMetX1G6xOAWcBc.brGVcP8BXkg.xppBXwnCVMlt.xI8VmeOgQ6k1YXCkZdsw._iQF; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=openrouter.ai; Expires=Sun, 27 Dec 2026 17:37:24 GMT'), (b'Permissions-Policy', b'payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")'), (b'Referrer-Policy', b'no-referrer, strict-origin-when-cross-origin'), (b'X-Content-Type-Options', b'nosniff'), (b'Strict-Transport-Security', b'max-age=63072000; includeSubDomains'), (b'Content-Encoding', b'gzip'), (b'Server', b'cloudflare'), (b'CF-RAY', b'a709ebd3dd183292-DEL'), (b'alt-svc', b'h3=":443"; ma=86400')])
+2026-12-27 22:37:23,983 | INFO | httpx2 | HTTP Request: POST https://openrouter.ai/api/v1/embeddings "HTTP/1.1 200 OK"
+2026-12-27 22:37:23,983 | DEBUG | httpcore2.http11 | receive_response_body.started request=<Request [b'POST']>
+2026-12-27 22:37:23,985 | DEBUG | httpcore2.http11 | receive_response_body.complete
+2026-12-27 22:37:23,985 | DEBUG | httpcore2.http11 | response_closed.started
+2026-12-27 22:37:23,985 | DEBUG | httpcore2.http11 | response_closed.complete
+2026-12-27 22:37:23,986 | DEBUG | openai._base_client | HTTP Response: POST 200
+2026-12-27 22:37:23,986 | DEBUG | openai._base_client | request_id: None
+2026-12-27 22:42:37,419 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:42:38,503 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:47:03,555 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:47:04,726 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:47:13,313 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:47:14,171 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:48:15,216 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:48:16,277 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:48:16,378 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:48:17,166 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:48:32,231 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:48:33,041 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:48:38,902 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:48:42,328 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:49:48,441 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:50:19,241 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:50:25,407 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:50:28,136 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:51:11,293 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:51:12,152 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:55:24,199 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:55:25,402 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:55:30,455 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:55:31,299 | INFO | backend.app.main | Application started successfully
+2026-12-27 22:58:32,725 | INFO | backend.app.main | Application shutting down
+2026-12-27 22:58:33,894 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:01:43,380 | INFO | backend.app.main | Application shutting down
+2026-12-27 23:01:44,414 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:03:17,800 | INFO | backend.app.main | Application shutting down
+2026-12-27 23:03:18,891 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:04:37,702 | INFO | backend.app.main | Application shutting down
+2026-12-27 23:04:38,804 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:05:23,405 | INFO | backend.app.main | Application shutting down
+2026-12-27 23:05:24,497 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:06:06,538 | INFO | backend.app.main | Application shutting down
+2026-12-27 23:06:07,566 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:09:41,676 | INFO | backend.app.main | Application shutting down
+2026-12-27 23:09:42,858 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:11:56,734 | DEBUG | openai._base_client | Building HTTP request: method=POST retries_taken=0
+2026-12-27 23:11:56,749 | DEBUG | openai._base_client | Sending HTTP Request: POST
+2026-12-27 23:11:56,749 | DEBUG | httpcore2.connection | connect_tcp.started host='openrouter.ai' port=443 local_address=None timeout=None socket_options=None
+2026-12-27 23:11:56,781 | DEBUG | httpcore2.connection | connect_tcp.complete return_value=<httpcore2._backends.sync.SyncStream object at 0x10ce6c810>
+2026-12-27 23:11:56,781 | DEBUG | httpcore2.connection | start_tls.started ssl_context=<ssl.SSLContext object at 0x10c886f90> server_hostname='openrouter.ai' timeout=None
+2026-12-27 23:11:56,806 | DEBUG | httpcore2.connection | start_tls.complete return_value=<httpcore2._backends.sync.SyncStream object at 0x10ce6c0d0>
+2026-12-27 23:11:56,806 | DEBUG | httpcore2.http11 | send_request_headers.started request=<Request [b'POST']>
+2026-12-27 23:11:56,806 | DEBUG | httpcore2.http11 | send_request_headers.complete
+2026-12-27 23:11:56,806 | DEBUG | httpcore2.http11 | send_request_body.started request=<Request [b'POST']>
+2026-12-27 23:11:56,806 | DEBUG | httpcore2.http11 | send_request_body.complete
+2026-12-27 23:11:56,806 | DEBUG | httpcore2.http11 | receive_response_headers.started request=<Request [b'POST']>
+2026-12-27 23:11:58,057 | DEBUG | httpcore2.http11 | receive_response_headers.complete return_value=(b'HTTP/1.1', 200, b'OK', [(b'Date', b'Sun, 27 Dec 2026 17:41:58 GMT'), (b'Content-Type', b'application/json'), (b'Transfer-Encoding', b'chunked'), (b'Connection', b'keep-alive'), (b'Access-Control-Allow-Origin', b'*'), (b'X-Generation-Id', b'gen-emb-1798393317-HcLmWQiD4EvMoJfsPvye'), (b'access-control-expose-headers', b'WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,X-Ratelimit-Limit-Tokens,X-Ratelimit-Remaining-Tokens,X-Ratelimit-Reset-Tokens,X-Ratelimit-Limit-Requests,X-Ratelimit-Remaining-Requests,X-Ratelimit-Reset-Requests,X-Should-Retry,Retry-After,X-RateLimit-Remaining,X-RateLimit-Reset,cf-ray,Accept-Ranges,Content-Range'), (b'set-cookie', b'__cf_bm=uA.pxjG5tnmGV8HqCPAf0fLvejZ0rAXgMXzwcN_ffd4-1798393316.8739884-1.0.1.1-i7VIehO52bol20.lac3MNufZkLREVuBQuxlk0M5YvE9nn4QifzpYW0yS5LYx0U0R6xiRIw3hsqNME7SwdZAfFBFI9mfJy7j7tlmbrY1lrl4Iy4pWu2VwjwCVrl5ZfCeC; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=openrouter.ai; Expires=Sun, 27 Dec 2026 18:11:58 GMT'), (b'Permissions-Policy', b'payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")'), (b'Referrer-Policy', b'no-referrer, strict-origin-when-cross-origin'), (b'X-Content-Type-Options', b'nosniff'), (b'Strict-Transport-Security', b'max-age=63072000; includeSubDomains'), (b'Content-Encoding', b'gzip'), (b'Server', b'cloudflare'), (b'CF-RAY', b'a70a1e767a4baa20-DEL'), (b'alt-svc', b'h3=":443"; ma=86400')])
+2026-12-27 23:11:58,059 | INFO | httpx2 | HTTP Request: POST https://openrouter.ai/api/v1/embeddings "HTTP/1.1 200 OK"
+2026-12-27 23:11:58,060 | DEBUG | httpcore2.http11 | receive_response_body.started request=<Request [b'POST']>
+2026-12-27 23:11:58,062 | DEBUG | httpcore2.http11 | receive_response_body.complete
+2026-12-27 23:11:58,062 | DEBUG | httpcore2.http11 | response_closed.started
+2026-12-27 23:11:58,062 | DEBUG | httpcore2.http11 | response_closed.complete
+2026-12-27 23:11:58,063 | DEBUG | openai._base_client | HTTP Response: POST 200
+2026-12-27 23:11:58,063 | DEBUG | openai._base_client | request_id: None
+2026-12-27 23:12:41,178 | DEBUG | openai._base_client | Building HTTP request: method=POST retries_taken=0
+2026-12-27 23:12:41,181 | DEBUG | openai._base_client | Sending HTTP Request: POST
+2026-12-27 23:12:41,181 | DEBUG | httpcore2.connection | close.started
+2026-12-27 23:12:41,182 | DEBUG | httpcore2.connection | close.complete
+2026-12-27 23:12:41,182 | DEBUG | httpcore2.connection | connect_tcp.started host='openrouter.ai' port=443 local_address=None timeout=None socket_options=None
+2026-12-27 23:12:41,204 | DEBUG | httpcore2.connection | connect_tcp.complete return_value=<httpcore2._backends.sync.SyncStream object at 0x11168fd50>
+2026-12-27 23:12:41,204 | DEBUG | httpcore2.connection | start_tls.started ssl_context=<ssl.SSLContext object at 0x10c886f90> server_hostname='openrouter.ai' timeout=None
+2026-12-27 23:12:41,227 | DEBUG | httpcore2.connection | start_tls.complete return_value=<httpcore2._backends.sync.SyncStream object at 0x11168fd10>
+2026-12-27 23:12:41,228 | DEBUG | httpcore2.http11 | send_request_headers.started request=<Request [b'POST']>
+2026-12-27 23:12:41,228 | DEBUG | httpcore2.http11 | send_request_headers.complete
+2026-12-27 23:12:41,228 | DEBUG | httpcore2.http11 | send_request_body.started request=<Request [b'POST']>
+2026-12-27 23:12:41,228 | DEBUG | httpcore2.http11 | send_request_body.complete
+2026-12-27 23:12:41,228 | DEBUG | httpcore2.http11 | receive_response_headers.started request=<Request [b'POST']>
+2026-12-27 23:12:42,094 | DEBUG | httpcore2.http11 | receive_response_headers.complete return_value=(b'HTTP/1.1', 200, b'OK', [(b'Date', b'Sun, 27 Dec 2026 17:42:42 GMT'), (b'Content-Type', b'application/json'), (b'Transfer-Encoding', b'chunked'), (b'Connection', b'keep-alive'), (b'Access-Control-Allow-Origin', b'*'), (b'X-Generation-Id', b'gen-emb-1798393361-bSLtNJbQ4D9Ysvi6pnZc'), (b'access-control-expose-headers', b'WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,X-Ratelimit-Limit-Tokens,X-Ratelimit-Remaining-Tokens,X-Ratelimit-Reset-Tokens,X-Ratelimit-Limit-Requests,X-Ratelimit-Remaining-Requests,X-Ratelimit-Reset-Requests,X-Should-Retry,Retry-After,X-RateLimit-Remaining,X-RateLimit-Reset,cf-ray,Accept-Ranges,Content-Range'), (b'Permissions-Policy', b'payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")'), (b'Referrer-Policy', b'no-referrer, strict-origin-when-cross-origin'), (b'X-Content-Type-Options', b'nosniff'), (b'Strict-Transport-Security', b'max-age=63072000; includeSubDomains'), (b'Content-Encoding', b'gzip'), (b'Server', b'cloudflare'), (b'CF-RAY', b'a70a1f8c0da9edd1-DEL'), (b'alt-svc', b'h3=":443"; ma=86400')])
+2026-12-27 23:12:42,095 | INFO | httpx2 | HTTP Request: POST https://openrouter.ai/api/v1/embeddings "HTTP/1.1 200 OK"
+2026-12-27 23:12:42,096 | DEBUG | httpcore2.http11 | receive_response_body.started request=<Request [b'POST']>
+2026-12-27 23:12:42,097 | DEBUG | httpcore2.http11 | receive_response_body.complete
+2026-12-27 23:12:42,098 | DEBUG | httpcore2.http11 | response_closed.started
+2026-12-27 23:12:42,098 | DEBUG | httpcore2.http11 | response_closed.complete
+2026-12-27 23:12:42,098 | DEBUG | openai._base_client | HTTP Response: POST 200
+2026-12-27 23:12:42,098 | DEBUG | openai._base_client | request_id: None
+2026-12-27 23:20:43,350 | INFO | backend.app.main | Application shutting down
+2026-12-27 23:20:44,455 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:20:48,816 | INFO | backend.app.main | Application shutting down
+2026-12-27 23:20:49,577 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:20:57,263 | INFO | backend.app.main | Application shutting down
+2026-12-27 23:20:58,036 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:20:59,150 | INFO | backend.app.main | Application shutting down
+2026-12-27 23:20:59,936 | INFO | backend.app.main | Application started successfully
+2026-12-27 23:21:25,832 | INFO | backend.app.main | Application shutting down

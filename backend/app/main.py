@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 import logging
-from app.core.logging import setup_logging
+from backend.app.core.logging import setup_logging
+from backend.app.api.routes import router
 
 
 @asynccontextmanager
@@ -21,3 +22,5 @@ app = FastAPI(
     title="IT Support Agentic RAG Workflow",
     lifespan=lifespan
 )
+
+app.include_router(router)

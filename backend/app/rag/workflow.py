@@ -1,11 +1,16 @@
 import logging
+import sqlite3
+from pathlib import Path
 from typing import Literal
-from backend.app.rag.agentState import RAGState, GradeState, RouteState
+from backend.app.rag.agentState import RAGState, GradeState, RouteState, HistoryAnswerState
 from langchain_tavily import TavilySearch
 from backend.app.core.config import get_settings
 from langchain_groq import ChatGroq
 from backend.app.rag.vectorStore import get_retriever
 from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.runnables import RunnableConfig
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -21,25 +26,29 @@ def model():
         llm = ChatGroq(model=settings.groq_model, api_key=settings.groq_api_key)
     return llm
 
-router_model = model.with_structured_output(RouteState, method="json_mode")
-
-
 def router_llm(state: RAGState):
     """Classify the following Question as Generic or to be found in knowledge Base"""
     question = state["user_query"]
-    res = router_model.invoke(f"""
+    history = conversation_context(state)
+    res = model().with_structured_output(RouteState, method="json_mode").invoke(f"""
 You are a router for an Agentic RAG assistant.
 
-Route to "kb" if the user asks about:
-- Agentic RAG
-- LangGraph Agentic RAG workflow
-- retrieval grading
-- query rewriting
-- RAG architecture
-- retriever tools
-- web fallback in RAG
+Route to "kb" for questions that may be answered from the private knowledge
+base, including questions about uploaded documents, company or product
+information, procedures, policies, technical topics, and factual details.
 
-Route to "direct" only for greetings, thanks, or very simple conversation.
+Route to "direct" only for greetings, thanks, acknowledgements, or very
+simple conversation that does not require factual knowledge. Also route to
+"direct" when the question depends on this conversation's history, such as
+asking the user's name, what they previously said, or referring to an earlier
+answer. Use "direct" for generic questions that are not specifically about
+the private knowledge base; the direct node checks history first and uses web
+search only when history cannot answer.
+
+When uncertain, choose "kb" so the private knowledge base is checked first.
+
+Conversation history:
+{history}
 
 Question:
 {question}
@@ -53,17 +62,66 @@ Example:
 
 def retrieve_kb(state: RAGState):
     question = state["current_query"]
-    res = get_retriever().invoke(question)
-    return {"kb_docs": res, "source_used": "kb"}
+    thread_namespace = f"{settings.namespace}:thread:{state['thread_id']}"
+    results = get_retriever(thread_namespace).invoke(question)
+    results += get_retriever(settings.namespace).invoke(question)
+    return {"kb_docs": results, "source_used": "kb"}
+
+
+def conversation_context(state: RAGState) -> str:
+    """Format recent messages so answer nodes can use the current thread."""
+    messages = state.get("messages", [])[-10:]
+    return "\n".join(
+        f"{'User' if isinstance(message, HumanMessage) else 'Assistant'}: {message.content}"
+        for message in messages
+        if message.content
+    )
 
 
 def direct_ans(state: RAGState):
     question = state["current_query"]
-    res = model.invoke(question).content
-    return {"answer": res, "source_used": "direct"}
+    history = conversation_context(state)
+    history_result = model().with_structured_output(
+        HistoryAnswerState, method="json_mode"
+    ).invoke(f"""
+You answer questions using the conversation history below.
 
+Set found=true only when the history contains enough information to answer
+the question. For greetings and simple conversation, set found=true and
+provide a natural response. If the answer is not in history, set found=false
+and leave answer empty. Do not guess.
 
-grade_model = model.with_structured_output(GradeState, method="json_mode")
+Return only valid JSON in this shape:
+{{"found": true, "answer": "..."}}
+
+Conversation history:
+{history}
+
+Latest question:
+{question}
+""")
+
+    if history_result.found:
+        res = history_result.answer
+    elif settings.tavily_api_key:
+        web_result = web_search().invoke(question)
+        res = model().invoke(f"""
+Answer the question using only this Tavily web-search result.
+If the result is insufficient, say so clearly.
+
+Question:
+{question}
+
+Web-search result:
+{web_result}
+""").content
+    else:
+        res = (
+            "I could not find the answer in this conversation, and web search "
+            "is not configured."
+        )
+
+    return {"answer": res, "source_used": "direct", "messages": [AIMessage(content=res)]}
 
 
 def grade_kb_evidence(state: RAGState):
@@ -72,7 +130,7 @@ def grade_kb_evidence(state: RAGState):
         f"Source: {doc.metadata.get('source')}\n{doc.page_content}"
         for doc in state["kb_docs"]
     )
-    res = grade_model.invoke(f"""You are an evidence grader.
+    res = model().with_structured_output(GradeState, method="json_mode").invoke(f"""You are an evidence grader.
 
 Question:
 {question}
@@ -98,7 +156,7 @@ def generate_from_kb(state: RAGState):
         for doc in state["kb_docs"]
     )
 
-    answer = model.invoke(f"""
+    answer = model().invoke(f"""
 You are a technical instructor.
 
 Answer using ONLY the private KB context.
@@ -116,7 +174,7 @@ Private KB context:
 {context}
 """).content
 
-    return {"answer": answer}
+    return {"answer": answer, "messages": [AIMessage(content=answer)]}
 
 
 def web_search():
@@ -125,8 +183,9 @@ def web_search():
         if not settings.tavily_api_key:
             raise RuntimeError("TAVILY API KEY MISSING")
         tavily_tool = TavilySearch(
-            max_results=1, topic="general", include_answer=True, include_raw_content=False
+            max_results=1, topic="general", include_answer=True, include_raw_content=False, tavily_api_key = settings.tavily_api_key
         )
+    return tavily_tool
 
 def search_web(state: RAGState):
     search = web_search()
@@ -138,8 +197,10 @@ def search_web(state: RAGState):
 def grade_web_evidence(state: RAGState):
     question = state["current_query"]
     web_res = state["web_result"]
-    res = grade_model.invoke(f"""
-        This is the Question : {web_res} \n , and this is the result from web search {web_res} \n, Can this web evidence answer the question?
+    res = model().with_structured_output(GradeState, method="json_mode").invoke(f"""
+        This is the Question: {question}\n
+        This is the result from web search: {web_res}\n
+        Can this web evidence answer the question?
 Return "Good" if it can answer.
 Return "Weak" if it cannot answer or is incomplete.
 
@@ -152,7 +213,7 @@ Example:
 def generate_from_web(state : RAGState):
     question = state['current_query']
     web_res = state['web_result']
-    res = model.invoke(f'''
+    res = model().invoke(f'''
 You are a technical instructor.
 
 The private KB was insufficient, so web search was used.
@@ -172,13 +233,13 @@ Question:
 Web search context:
 {web_res}
 ''').content
-    return {'answer' : res}
+    return {'answer' : res, 'messages': [AIMessage(content=res)]}
 
 def rewrite_query(state : RAGState):
     question = state["user_query"]
     retry_count = state["retry_count"] + 1
 
-    rewritten_res = model.invoke(f'''
+    rewritten_res = model().invoke(f'''
 Rewrite the question for better retrieval and web search.
 
 Rules:
@@ -199,8 +260,22 @@ def answer_insufficient(state : RAGState):
         "Please provide more specific documents or rephrase the question."
         """
 
+    return {"answer": res, "messages": [AIMessage(content=res)]}
+
+
+def prepare_query(state: RAGState, config: RunnableConfig):
+    """Translate a new chat message into the fields used by the RAG graph."""
+    messages = state.get("messages", [])
+    question = next(
+        (message.content for message in reversed(messages) if isinstance(message, HumanMessage)),
+        state.get("user_query", ""),
+    )
+    thread_id = config.get("configurable", {}).get("thread_id", "default")
     return {
-        "answer": res
+        "thread_id": str(thread_id),
+        "user_query": question,
+        "current_query": question,
+        "retry_count": 0,
     }
 
 def route_kb_direct(state : RAGState) -> Literal["retrieve_kb", "direct_ans"]:
@@ -209,12 +284,14 @@ def route_kb_direct(state : RAGState) -> Literal["retrieve_kb", "direct_ans"]:
     else:
         return 'direct_ans'
 
-def good_weak_route(state : RAGState) -> Literal['generate_from_kb', 'search_web']:
+def good_weak_route(state : RAGState) -> Literal['generate_from_kb', 'search_web', 'answer_insufficient']:
     if(state['kb_grade'] == 'Good'):
         return 'generate_from_kb'
+    if not settings.tavily_api_key:
+        return 'answer_insufficient'
     return 'search_web'
 
-MAX_RETRIES = settings.max_retries | 1
+MAX_RETRIES = max(1, settings.max_retries)
 def route_web(state : RAGState) -> Literal['generate_from_web', 'answer_insufficient', 'rewrite_query']:
     if(state['web_grade'] == 'Good'):
         return 'generate_from_web'
@@ -225,6 +302,7 @@ def route_web(state : RAGState) -> Literal['generate_from_web', 'answer_insuffic
     
 def build_graph():
     graph = StateGraph(RAGState)
+    graph.add_node("prepare_query", prepare_query)
     graph.add_node("router_llm", router_llm)
     graph.add_node("retrieve_kb", retrieve_kb)
     graph.add_node("direct_ans", direct_ans)
@@ -236,7 +314,8 @@ def build_graph():
     graph.add_node("rewrite_query", rewrite_query)
     graph.add_node('answer_insufficient', answer_insufficient)
 
-    graph.add_edge(START, 'router_llm')
+    graph.add_edge(START, 'prepare_query')
+    graph.add_edge('prepare_query', 'router_llm')
     graph.add_conditional_edges('router_llm', route_kb_direct)
     graph.add_edge('retrieve_kb', 'grade_kb_evidence')
     graph.add_edge('direct_ans', END)
@@ -248,8 +327,29 @@ def build_graph():
     graph.add_edge('generate_from_web', END)
     graph.add_edge('answer_insufficient', END)
 
-    return graph.compile()
+    db_path = Path(settings.audit_db_path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path), check_same_thread=False)
+    checkpointer = SqliteSaver(conn=conn)
+    checkpointer.setup()
+    return graph.compile(checkpointer=checkpointer)
 
-def ask(question : str):
-    return build_graph().invoke({'user_query' : question, 'current_query': question, 'retry_count' : 0})
+
+chatbot = build_graph()
+
+
+def get_all_threads():
+    return list({
+        checkpoint.config["configurable"]["thread_id"]
+        for checkpoint in chatbot.checkpointer.list(None)
+        if checkpoint.config.get("configurable", {}).get("thread_id")
+    })
+
+
+def ask(question: str, thread_id: str = "default"):
+    result = chatbot.invoke(
+        {"messages": [HumanMessage(content=question)]},
+        config={"configurable": {"thread_id": str(thread_id)}},
+    )
+    return result["answer"]
 

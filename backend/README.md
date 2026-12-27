@@ -11,6 +11,7 @@ uvicorn backend.app.main:app --reload
 The API is available at `http://localhost:8000`, with OpenAPI documentation at
 `http://localhost:8000/docs`.
 
-The `/api/v1/chat` endpoint currently returns a clearly marked placeholder.
-The LangGraph workflow from `agenticRAG.ipynb` should be integrated in
-`app/services/rag_service.py` next.
+Chat requests use `POST /api/chat` with `{"question": "...", "thread_id": "..."}`.
+Documents use `POST /api/upload-doc` as multipart form data with the
+`x-admin-key` header. The LangGraph checkpoint is stored in `data/audit.db`,
+so each thread keeps its own conversation history.

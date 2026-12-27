@@ -20,9 +20,13 @@ Start the API:
 
 ```bash
 uvicorn backend.app.main:app --reload
+
+# In a second terminal
+streamlit run frontend.py
 ```
 
-The next implementation step is to move the notebook's graph construction and
-nodes into a backend service/module and call the compiled graph from
-`backend/app/services/rag_service.py`. Keep provider keys in `.env`; do not
-place them in source code.
+The Streamlit UI keeps the referenced chatbot's thread sidebar and streaming
+conversation layout. It uses the Agentic RAG graph in `backend/app/rag/workflow.py`
+and uploads PDF, DOCX, Markdown, and text files through the FastAPI ingestion
+endpoint. Set provider keys and `ADMIN_KEY` in `.env`; do not place secrets in
+source code.

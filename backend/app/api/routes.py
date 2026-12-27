@@ -1,7 +1,7 @@
 from backend.app.core.config import get_settings
-from fastapi import APIRouter, HTTPException, File, UploadFile, Header
+from fastapi import APIRouter, HTTPException, File, UploadFile, Header, Form
 from pydantic import BaseModel, Field
-from backend.app.rag.workflow import ask
+from backend.app.rag.workflow import ask, get_all_threads
 from pathlib import Path
 from backend.app.services.ingestion import supported_file_format, load_doc, chunk_docs
 from backend.app.rag.vectorStore import add_documents
@@ -11,23 +11,46 @@ settings = get_settings()
 router = APIRouter(prefix='/api')
 
 class ChatRequest(BaseModel):
-    question : str = Field(min_length=2, max_length=3000)
+    question: str = Field(min_length=2, max_length=3000)
+    thread_id: str = Field(default="default", min_length=1, max_length=100)
+
+
+class LegacyChatRequest(BaseModel):
+    message: str = Field(min_length=2, max_length=3000)
 
 
 @router.get('/health')
 def health_check():
     return {'status' : 'ok', 'service' : settings.app_name}
 
-@router.post('/ask-me')
+
+@router.get('/v1/health')
+def legacy_health():
+    return {'status': 'ok'}
+
+@router.post('/chat')
 def chat(payload : ChatRequest):
     try : 
-        answer = ask(payload.question)
-        return {'answer' : answer}
+        answer = ask(payload.question, payload.thread_id)
+        return {'answer': answer, 'thread_id': payload.thread_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@router.post('/v1/chat')
+def legacy_chat(payload: LegacyChatRequest):
+    """Keep the initial scaffold contract available for existing clients."""
+    return {
+        'answer': 'The Agentic RAG workflow is ready. Use /api/chat for threaded conversations.',
+        'source': 'insufficient',
+    }
     
 @router.post('/upload-doc')
-async def data_ingest(file : UploadFile = File(...), x_admin_key : str = Header(default="")):
+async def data_ingest(
+    file: UploadFile = File(...),
+    thread_id: str = Form(default="default", min_length=1, max_length=100),
+    x_admin_key: str = Header(default=""),
+):
     if x_admin_key != settings.admin_key:
         raise HTTPException(status_code=401, detail="Password Incorrect")
     
@@ -41,5 +64,16 @@ async def data_ingest(file : UploadFile = File(...), x_admin_key : str = Header(
     dest.write_bytes(await file.read())
     docs = load_doc(dest)
     chunks = chunk_docs(docs)
-    store = add_documents(chunks)
-    return {'message' : 'Document Uploaded Successfully', 'file' : dest.name, 'chunks_len' : len(chunks)}
+    namespace = f"{settings.namespace}:thread:{thread_id}"
+    add_documents(chunks, namespace=namespace)
+    return {
+        'message': 'Document Uploaded Successfully',
+        'file': dest.name,
+        'chunks_len': len(chunks),
+        'thread_id': thread_id,
+    }
+
+
+@router.get('/threads')
+def threads():
+    return {'threads': get_all_threads()}

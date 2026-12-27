@@ -5,6 +5,7 @@ python-multipart
 pydantic-settings
 
 langgraph
+langgraph-checkpoint-sqlite
 langchain-core
 langchain-community
 langchain-openai
@@ -15,6 +16,8 @@ langchain-groq
 bs4
 pinecone
 openai
+streamlit
+requests
 
 pypdf
 python-docx

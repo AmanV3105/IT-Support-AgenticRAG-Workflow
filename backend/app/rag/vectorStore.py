@@ -7,8 +7,8 @@ from backend.app.services.ingestion import chunk_docs
 settings = get_settings()
 
 embeddings = None
-vector_store = None
-retriever = None
+vector_stores = {}
+retrievers = {}
 
 def get_embeddings():
     global embeddings
@@ -41,22 +41,26 @@ def get_index():
     return index
 
 
-def get_vectorStore():
-    global vector_store
-    if vector_store is None :
+def get_vectorStore(namespace=None):
+    namespace = namespace or settings.namespace
+    if namespace not in vector_stores:
         index = get_index()
         embedding = get_embeddings()
-        vector_store = PineconeVectorStore(index=index, embedding=embedding, namespace=settings.namespace)
+        vector_stores[namespace] = PineconeVectorStore(
+            index=index,
+            embedding=embedding,
+            namespace=namespace,
+        )
 
-    return vector_store
+    return vector_stores[namespace]
 
-def get_retriever():
-    global retriever
-    if retriever is None:
-        vector_store = get_vectorStore()
-        retriever = vector_store.as_retriever(search_kwargs={"k": settings.top_k, "namespace": settings.namespace})
-    return retriever
+def get_retriever(namespace=None):
+    namespace = namespace or settings.namespace
+    if namespace not in retrievers:
+        retrievers[namespace] = get_vectorStore(namespace).as_retriever(
+            search_kwargs={"k": settings.top_k}
+        )
+    return retrievers[namespace]
 
-def add_documents(chunks):
-    vector_store = get_vectorStore()
-    return vector_store.add_documents(chunks)
+def add_documents(chunks, namespace=None):
+    return get_vectorStore(namespace).add_documents(chunks)
