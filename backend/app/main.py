@@ -1,28 +1,23 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+import logging
+from app.core.logging import setup_logging
 
-from backend.app.api.routes import api_router
-from backend.app.core.config import get_settings
 
-settings = get_settings()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    setup_logging()
+
+    logger = logging.getLogger(__name__)
+    logger.info("Application started successfully")
+
+    yield
+
+    logger.info("Application shutting down")
+
 
 app = FastAPI(
-    title=settings.app_name,
-    version=settings.app_version,
-    description="API for the Agentic RAG assistant.",
+    title="IT Support Agentic RAG Workflow",
+    lifespan=lifespan
 )
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-app.include_router(api_router, prefix=settings.api_prefix)
-
-
-@app.get("/", tags=["system"])
-def root() -> dict[str, str]:
-    return {"name": settings.app_name, "docs": "/docs"}
