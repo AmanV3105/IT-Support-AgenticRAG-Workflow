@@ -103,9 +103,32 @@ Latest question:
 
     if history_result.found:
         res = history_result.answer
-    elif settings.tavily_api_key:
-        web_result = web_search().invoke(question)
-        res = model().invoke(f"""
+    else:
+        thread_namespace = f"{settings.namespace}:thread:{state['thread_id']}"
+        thread_docs = get_retriever(thread_namespace).invoke(question)
+        thread_context = "\n\n".join(doc.page_content for doc in thread_docs)
+        kb_result = model().with_structured_output(
+            HistoryAnswerState, method="json_mode"
+        ).invoke(f"""
+Answer the question only from the uploaded-document context below.
+Set found=true only when the context contains the answer. Otherwise set
+found=false and leave answer empty. Do not guess.
+
+Return only valid JSON in this shape:
+{{"found": true, "answer": "..."}}
+
+Question:
+{question}
+
+Uploaded-document context:
+{thread_context}
+""")
+
+        if kb_result.found:
+            res = kb_result.answer
+        elif settings.tavily_api_key:
+            web_result = web_search().invoke(question)
+            res = model().invoke(f"""
 Answer the question using only this Tavily web-search result.
 If the result is insufficient, say so clearly.
 
@@ -115,11 +138,11 @@ Question:
 Web-search result:
 {web_result}
 """).content
-    else:
-        res = (
-            "I could not find the answer in this conversation, and web search "
-            "is not configured."
-        )
+        else:
+            res = (
+                "I could not find the answer in this conversation, uploaded "
+                "documents, or web search."
+            )
 
     return {"answer": res, "source_used": "direct", "messages": [AIMessage(content=res)]}
 

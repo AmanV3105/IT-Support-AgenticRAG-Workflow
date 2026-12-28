@@ -1,6 +1,5 @@
 import os
 import uuid
-import json
 import hmac
 import hashlib
 import time
@@ -10,11 +9,13 @@ import streamlit as st
 from dotenv import load_dotenv
 from backend.app.core.config import get_settings
 from streamlit_cookies_controller import CookieController
-from backend.app.rag.workflow import chatbot, get_all_threads
-from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, ToolMessage
 
 load_dotenv()
 settings = get_settings()
+BACKEND_URL = os.getenv(
+    "BACKEND_URL",
+    "https://it-support-agenticrag-workflow.onrender.com",
+).rstrip("/")
 
 st.set_page_config(page_title="AI Chatbot", page_icon="🤖", layout="centered")
 cookies = CookieController(key="agentic_rag_auth")
@@ -111,8 +112,12 @@ def reset_chat():
 
 def load_messages(thread_id):
     try:
-        state = chatbot.get_state(config={"configurable": {"thread_id": str(thread_id)}})
-        return state.values.get("messages", [])
+        response = requests.get(
+            f"{BACKEND_URL}/api/threads/{thread_id}/messages",
+            timeout=30,
+        )
+        response.raise_for_status()
+        return response.json().get("messages", [])
     except Exception:
         return []
 
@@ -129,37 +134,25 @@ def content_to_text(content):
     return str(content) if content is not None else ""
 
 
-def is_internal_history_result(content):
-    try:
-        value = json.loads(content)
-    except (TypeError, json.JSONDecodeError):
-        return False
-    return isinstance(value, dict) and "found" in value and "answer" in value
-
-
 def get_display_messages(thread_id):
-    display_messages = []
-    for message in load_messages(thread_id):
-        if isinstance(message, HumanMessage):
-            display_messages.append({"role": "user", "content": content_to_text(message.content)})
-        elif isinstance(message, AIMessage):
-            content = content_to_text(message.content)
-            if content.strip():
-                display_messages.append({"role": "assistant", "content": content})
-    return display_messages
+    return [
+        {"role": message["role"], "content": content_to_text(message["content"])}
+        for message in load_messages(thread_id)
+        if message.get("content")
+    ]
 
 
 def get_chat_title(thread_id):
     for message in load_messages(thread_id):
-        if isinstance(message, HumanMessage):
-            title = " ".join(content_to_text(message.content).split())
+        if message.get("role") == "user":
+            title = " ".join(content_to_text(message["content"]).split())
             return title[:30] + ("..." if len(title) > 30 else "")
     return "🆕 New Chat"
 
 
 def upload_document(uploaded_file, thread_id):
     response = requests.post(
-        f"{os.getenv('BACKEND_URL', 'http://localhost:8000')}/api/upload-doc",
+        f"{BACKEND_URL}/api/upload-doc",
         files={"file": (uploaded_file.name, uploaded_file.getvalue(), uploaded_file.type)},
         data={"thread_id": thread_id},
         timeout=120,
@@ -168,7 +161,13 @@ def upload_document(uploaded_file, thread_id):
 
 
 if "chat_threads" not in st.session_state:
-    st.session_state.chat_threads = [str(thread_id) for thread_id in (get_all_threads() or [])]
+    try:
+        response = requests.get(f"{BACKEND_URL}/api/threads", timeout=30)
+        response.raise_for_status()
+        existing_threads = response.json().get("threads", [])
+    except requests.RequestException:
+        existing_threads = []
+    st.session_state.chat_threads = [str(thread_id) for thread_id in existing_threads]
 if "thread_id" not in st.session_state:
     st.session_state.thread_id = generate_thread_id()
 insert_chat_thread(st.session_state.thread_id)
@@ -238,49 +237,16 @@ if submission and prompt and not submission.files:
     with st.chat_message("user"):
         st.markdown(prompt)
     with st.chat_message("assistant"):
-        response_placeholder = st.empty()
-        ai_message = ""
         try:
-            with st.status("🤔 Thinking...", expanded=True) as status:
-                used_tools = set()
-                config = {
-                    "configurable": {"thread_id": st.session_state.thread_id},
-                    "metadata": {"thread_id": st.session_state.thread_id},
-                    "run_name": "agentic_rag_run",
-                }
-                for message_chunk, _metadata in chatbot.stream(
-                    {"messages": [HumanMessage(content=prompt)]},
-                    config=config,
-                    stream_mode="messages",
-                ):
-                    if _metadata.get("langgraph_node") not in {
-                        "direct_ans",
-                        "generate_from_kb",
-                        "generate_from_web",
-                        "answer_insufficient",
-                    }:
-                        continue
-                    if isinstance(message_chunk, (AIMessage, AIMessageChunk)):
-                        for tool_call in getattr(message_chunk, "tool_calls", []) or []:
-                            tool_name = tool_call.get("name")
-                            if tool_name and tool_name not in used_tools:
-                                used_tools.add(tool_name)
-                                status.update(label=f"🔧 Calling Tool: {tool_name}")
-                        content = content_to_text(message_chunk.content)
-                        if content:
-                            if is_internal_history_result(content):
-                                continue
-                            # LangGraph may emit both cumulative model content and
-                            # the final state update. Keep one visible response.
-                            if content == ai_message or ai_message.startswith(content):
-                                continue
-                            if content.startswith(ai_message):
-                                ai_message = content
-                            else:
-                                ai_message += content
-                            response_placeholder.markdown(ai_message)
-                    elif isinstance(message_chunk, ToolMessage):
-                        status.update(label=f"✅ Tool Finished: {message_chunk.name}")
-                status.update(label="✔ Response Complete", state="complete", expanded=False)
+            response = requests.post(
+                f"{BACKEND_URL}/api/chat",
+                json={
+                    "question": prompt,
+                    "thread_id": st.session_state.thread_id,
+                },
+                timeout=180,
+            )
+            response.raise_for_status()
+            st.markdown(response.json()["answer"])
         except Exception as error:
-            response_placeholder.error(f"Error: {error}")
+            st.error(f"Error: {error}")

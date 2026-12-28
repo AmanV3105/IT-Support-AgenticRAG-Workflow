@@ -1,7 +1,7 @@
 from backend.app.core.config import get_settings
 from fastapi import APIRouter, HTTPException, File, UploadFile, Form
 from pydantic import BaseModel, Field
-from backend.app.rag.workflow import ask, get_all_threads
+from backend.app.rag.workflow import ask, get_all_threads, chatbot
 from pathlib import Path
 from backend.app.services.ingestion import supported_file_format, load_doc, chunk_docs
 from backend.app.rag.vectorStore import add_documents
@@ -73,3 +73,15 @@ async def data_ingest(
 @router.get('/threads')
 def threads():
     return {'threads': get_all_threads()}
+
+
+@router.get('/threads/{thread_id}/messages')
+def thread_messages(thread_id: str):
+    state = chatbot.get_state(config={'configurable': {'thread_id': str(thread_id)}})
+    messages = []
+    for message in state.values.get('messages', []):
+        if message.type == 'human':
+            messages.append({'role': 'user', 'content': message.content})
+        elif message.type == 'ai' and message.content:
+            messages.append({'role': 'assistant', 'content': message.content})
+    return {'thread_id': thread_id, 'messages': messages}
