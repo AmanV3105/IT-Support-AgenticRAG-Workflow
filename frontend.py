@@ -11,10 +11,24 @@ from backend.app.core.config import get_settings
 from streamlit_cookies_controller import CookieController
 
 load_dotenv()
+
+# Read secrets configured in Streamlit Community Cloud
+try:
+    cloud_secrets = st.secrets
+except Exception:
+    cloud_secrets = {}
+
+# Make Streamlit secrets available to Pydantic Settings
+for key in ["CHAT_USERNAME", "CHAT_PASSWORD", "SESSION_TIMEOUT_MINUTES"]:
+    if key in cloud_secrets and not os.getenv(key):
+        os.environ[key] = str(cloud_secrets[key])
+
 settings = get_settings()
-BACKEND_URL = os.getenv(
-    "BACKEND_URL",
-    "https://it-support-agenticrag-workflow.onrender.com",
+
+BACKEND_URL = (
+    os.getenv("BACKEND_URL")
+    or cloud_secrets.get("BACKEND_URL")
+    or "https://it-support-agenticrag-workflow.onrender.com"
 ).rstrip("/")
 
 st.set_page_config(page_title="AI Chatbot", page_icon="🤖", layout="centered")
