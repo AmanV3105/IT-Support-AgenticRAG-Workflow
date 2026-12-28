@@ -28,5 +28,6 @@ streamlit run frontend.py
 The Streamlit UI keeps the referenced chatbot's thread sidebar and streaming
 conversation layout. It uses the Agentic RAG graph in `backend/app/rag/workflow.py`
 and uploads PDF, DOCX, Markdown, and text files through the FastAPI ingestion
-endpoint. Set provider keys and `ADMIN_KEY` in `.env`; do not place secrets in
-source code.
+endpoint. Set provider keys plus `CHAT_USERNAME`, `CHAT_PASSWORD`, and
+optionally `SESSION_TIMEOUT_MINUTES` in `.env`; do not place secrets in source
+code.

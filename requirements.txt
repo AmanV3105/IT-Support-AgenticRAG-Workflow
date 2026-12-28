@@ -17,6 +17,7 @@ bs4
 pinecone
 openai
 streamlit
+streamlit-cookies-controller
 requests
 
 pypdf

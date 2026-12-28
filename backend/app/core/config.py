@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[3]
@@ -17,7 +18,9 @@ class Settings(BaseSettings):
     namespace : str = "agenticRAG-table"
     top_k : int = 1
     max_retries : int = 3
-    admin_key : str = "change-me"
+    chat_username: str = ""
+    chat_password: str = ""
+    session_timeout_minutes: int = Field(default=10, gt=0)
     audit_db_path : str = str(BASE_DIR / "data" / "audit.db")
     upload_dir : str = str(BASE_DIR / "uploads")
     sample_kb_dir : str = str(BASE_DIR / "data" / "sample_kb")

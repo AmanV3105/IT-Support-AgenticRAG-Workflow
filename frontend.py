@@ -1,16 +1,96 @@
 import os
 import uuid
 import json
+import hmac
+import hashlib
+import time
 
 import requests
 import streamlit as st
 from dotenv import load_dotenv
+from backend.app.core.config import get_settings
+from streamlit_cookies_controller import CookieController
 from backend.app.rag.workflow import chatbot, get_all_threads
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, ToolMessage
 
 load_dotenv()
+settings = get_settings()
 
 st.set_page_config(page_title="AI Chatbot", page_icon="🤖", layout="centered")
+cookies = CookieController(key="agentic_rag_auth")
+
+
+def require_login():
+    auth_cookie = cookies.get("auth_session")
+    if not st.session_state.get("authenticated") and auth_cookie:
+        try:
+            issued_at, saved_signature = auth_cookie.split(".", 1)
+            issued_at = int(issued_at)
+            expected_signature = hmac.new(
+                settings.chat_password.encode(),
+                str(issued_at).encode(),
+                hashlib.sha256,
+            ).hexdigest()
+            if (
+                time.time() - issued_at < settings.session_timeout_minutes * 60
+                and hmac.compare_digest(saved_signature, expected_signature)
+            ):
+                st.session_state.authenticated = True
+                st.session_state.last_activity = issued_at
+        except (TypeError, ValueError):
+            cookies.remove("auth_session")
+
+    if st.session_state.get("authenticated"):
+        last_activity = st.session_state.get("last_activity", 0)
+        if time.time() - last_activity < settings.session_timeout_minutes * 60:
+            st.session_state.last_activity = time.time()
+            issued_at = str(int(time.time()))
+            signature = hmac.new(
+                settings.chat_password.encode(), issued_at.encode(), hashlib.sha256
+            ).hexdigest()
+            cookies.set(
+                "auth_session",
+                f"{issued_at}.{signature}",
+                max_age=settings.session_timeout_minutes * 60,
+                same_site="lax",
+            )
+            return
+        st.session_state.pop("authenticated", None)
+        st.session_state.pop("last_activity", None)
+        cookies.remove("auth_session")
+
+    st.title("Sign in to AI Assistant")
+    if not settings.chat_username or not settings.chat_password:
+        st.error("CHAT_USERNAME and CHAT_PASSWORD must be configured in .env")
+        st.stop()
+
+    with st.form("login_form"):
+        username = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Login")
+
+    if submitted:
+        valid_username = hmac.compare_digest(username, settings.chat_username)
+        valid_password = hmac.compare_digest(password, settings.chat_password)
+        if valid_username and valid_password:
+            st.session_state.authenticated = True
+            st.session_state.last_activity = time.time()
+            issued_at = str(int(time.time()))
+            signature = hmac.new(
+                settings.chat_password.encode(), issued_at.encode(), hashlib.sha256
+            ).hexdigest()
+            cookies.set(
+                "auth_session",
+                f"{issued_at}.{signature}",
+                max_age=settings.session_timeout_minutes * 60,
+                same_site="lax",
+            )
+            st.rerun()
+        st.error("Invalid username or password")
+    st.stop()
+
+
+require_login()
 
 
 def generate_thread_id():
@@ -77,12 +157,11 @@ def get_chat_title(thread_id):
     return "🆕 New Chat"
 
 
-def upload_document(uploaded_file, admin_key, thread_id):
+def upload_document(uploaded_file, thread_id):
     response = requests.post(
         f"{os.getenv('BACKEND_URL', 'http://localhost:8000')}/api/upload-doc",
         files={"file": (uploaded_file.name, uploaded_file.getvalue(), uploaded_file.type)},
         data={"thread_id": thread_id},
-        headers={"x-admin-key": admin_key},
         timeout=120,
     )
     return response.status_code, response.text
@@ -97,6 +176,11 @@ insert_chat_thread(st.session_state.thread_id)
 
 with st.sidebar:
     st.title("🤖 AI Chatbot")
+    if st.button("Logout", use_container_width=True, key="logout_button"):
+        st.session_state.pop("authenticated", None)
+        st.session_state.pop("last_activity", None)
+        cookies.remove("auth_session")
+        st.rerun()
     if st.button("＋ New Chat", use_container_width=True, key="new_chat_button"):
         reset_chat()
         st.rerun()
@@ -114,7 +198,7 @@ with st.sidebar:
                 st.session_state.thread_id = thread_id
                 st.rerun()
     st.divider()
-    st.caption("Powered by LangGraph")
+    st.caption("Powered by LangGraph , made by Aman Varshney")
 
 
 st.title("AI Assistant with Agentic RAG Capability")
@@ -136,26 +220,18 @@ if submission and submission.files:
 
 pending_uploads = st.session_state.get("pending_uploads", [])
 if pending_uploads:
-    st.info("Enter the admin password to upload the attached document(s) to this chat.")
-    admin_password = st.text_input("Admin password", type="password", key="upload_admin_password")
+    st.info("Confirm the attached document upload to this chat.")
     if st.button("Upload attached document(s)", key="confirm_document_upload"):
-        if not admin_password:
-            st.warning("Admin password is required.")
-        else:
-            upload_succeeded = True
-            for uploaded_file in pending_uploads:
-                status, body = upload_document(
-                    uploaded_file,
-                    admin_password,
-                    st.session_state.thread_id,
-                )
-                if status < 300:
-                    st.success(f"{uploaded_file.name} uploaded to this chat")
-                else:
-                    upload_succeeded = False
-                    st.error(f"Upload failed ({status}): {body}")
-            if upload_succeeded:
-                st.session_state.pending_uploads = []
+        upload_succeeded = True
+        for uploaded_file in pending_uploads:
+            status, body = upload_document(uploaded_file, st.session_state.thread_id)
+            if status < 300:
+                st.success(f"{uploaded_file.name} uploaded to this chat")
+            else:
+                upload_succeeded = False
+                st.error(f"Upload failed ({status}): {body}")
+        if upload_succeeded:
+            st.session_state.pending_uploads = []
 
 prompt = submission.text if submission else ""
 if submission and prompt and not submission.files:

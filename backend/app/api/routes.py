@@ -1,5 +1,5 @@
 from backend.app.core.config import get_settings
-from fastapi import APIRouter, HTTPException, File, UploadFile, Header, Form
+from fastapi import APIRouter, HTTPException, File, UploadFile, Form
 from pydantic import BaseModel, Field
 from backend.app.rag.workflow import ask, get_all_threads
 from pathlib import Path
@@ -49,11 +49,7 @@ def legacy_chat(payload: LegacyChatRequest):
 async def data_ingest(
     file: UploadFile = File(...),
     thread_id: str = Form(default="default", min_length=1, max_length=100),
-    x_admin_key: str = Header(default=""),
 ):
-    if x_admin_key != settings.admin_key:
-        raise HTTPException(status_code=401, detail="Password Incorrect")
-    
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in supported_file_format:
         raise HTTPException(status_code=400, detail=f'{suffix} file type not supported')
