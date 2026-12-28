@@ -19,6 +19,8 @@ openai
 streamlit
 streamlit-cookies-controller
 requests
+numpy==1.26.4
+pyarrow==16.1.0
 
 pypdf
 python-docx
